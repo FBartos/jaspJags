@@ -84,6 +84,16 @@ test_that("tracePlot theta plot matches", {
 test_that("Bivariate Scatter Plot matches", {
   plotName <- results[["results"]][["mainContainer"]][["collection"]][["mainContainer_plotContainer"]][["collection"]][["mainContainer_plotContainer_bivariateScatterPlot"]][["data"]]
   testPlot <- results[["state"]][["figures"]][[plotName]][["obj"]]
+  # The hexagon grid depends on the axis limits. Check both orientations
+  # against the original chains independently of the rendered grid.
+  draws <- do.call(rbind, lapply(readRDS(testthat::test_path("jags-test-model.rds")), as.matrix))
+  for (panel in testPlot$subplots[c(5L, 7L)]) {
+    expect_identical(panel$data$x, unname(draws[, "theta"]))
+    expect_identical(panel$data$y, unname(draws[, "mu"]))
+    bins <- ggplot2::ggplot_build(panel)$data[[1L]]
+    expect_equal(sum(bins$count), nrow(draws))
+    expect_equal(bins$density, bins$count / nrow(draws))
+  }
   jaspTools::expect_equal_plots(testPlot, "bivariate-scatter-plot")
 })
 
